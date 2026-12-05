@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import PageHero from '@/components/PageHero';
 import { fetchPublishedBlogPostBySlugServer } from '@/lib/db.server';
 import { site } from '@/data/site';
+import { extractFaqs, faqJsonLd } from '@/lib/faqSchema';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -48,9 +49,13 @@ export default async function BlogPostPage({ params }: Props) {
     ],
   };
 
+  // Posts with an "FAQs" heading followed by question headings get FAQPage schema too.
+  const faqs = extractFaqs(post.content);
+  const schemas = [articleSchema, breadcrumbJsonLd, ...(faqs.length > 0 ? [faqJsonLd(faqs)] : [])];
+
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([articleSchema, breadcrumbJsonLd]) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas) }} />
       <PageHero title={post.title} image={post.image} breadcrumb="Article">
         <p className="mt-4 text-cream/80">
           Published on {new Date(post.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
